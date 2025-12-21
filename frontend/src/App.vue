@@ -1,20 +1,18 @@
 <template>
-  <div class="shell">
-    <header>
-      <div>
-        <h1>Nadzorna ploča mikroklime</h1>
-      </div>
-    </header>
-
-    <main>
-      <CurrentValues />
-
-      <HistoryChart />
+  <div>
+    <Navbar />
+    <main class="container py-4">
+      <router-view />
     </main>
+    <footer class="border-top py-3 mt-5">
+      <div class="container small text-muted d-flex justify-content-between">
+        <span>IoT nadzorna ploča</span>
+        <span>{{ new Date().getFullYear() }}</span>
+      </div>
+    </footer>
   </div>
 </template>
 
 <script setup>
-import CurrentValues from "./components/CurrentValues.vue";
-import HistoryChart from "./components/HistoryChart.vue";
+import Navbar from './components/Navbar.vue'
 </script>

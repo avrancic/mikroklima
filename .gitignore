@@ -1,2 +1,59 @@
-/.env
-/node_modules
+# ===== OS / Editor =====
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ===== Logs =====
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ===== Env / Secrets =====
+.env
+.env.*
+!.env.example
+
+# ===== Node =====
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/
+yarn.lock
+pnpm-lock.yaml
+package-lock.json
+
+# ===== Build outputs =====
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+
+# ===== Vite cache =====
+.vite/
+
+# ===== Backend served frontend build =====
+backend/public/
+# (ako želiš verzionirati build u backend/public, obriši ovu liniju)
+
+# ===== Mongo / Docker local =====
+data/
+mongo-data/
+docker-data/
+
+# ===== Raspberry Pi / Python client =====
+pi-client/.venv/
+pi-client/__pycache__/
+pi-client/*.pyc
+
+# ===== Misc =====
+*.pem
+*.key
+*.crt
