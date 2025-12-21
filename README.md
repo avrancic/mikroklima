@@ -1,94 +1,88 @@
-# IoT nadzorna ploča (Raspberry Pi + Node.js + MongoDB + Vue 3)
+# IoT Dashboard (Raspberry Pi + Node.js + MongoDB + Vue 3)
 
-Ovaj projekt sadrži:
-- **backend/**: Node.js + Express REST API, MongoDB (Mongoose), autentifikacija samo lozinkom (bez korisničkih imena), tokeni uređaja, ingest endpoint i analitika
-- **frontend/**: Vue 3 SPA + Bootstrap 5, javna nadzorna ploča + administracija
-- **pi-client/**: Python primjer za Raspberry Pi + DHT11/DHT22
-- **docker-compose.yml**: lokalni MongoDB za razvoj (opcionalno)
+Ovaj projekt prikuplja podatke sa Raspberry Pi uređaja (npr. temperatura i vlaga preko DHT11/DHT22), sprema ih u MongoDB i prikazuje na web sučelju (Vue 3 + Bootstrap 5).  
+Backend (Node/Express) **također poslužuje frontend** (Vue build), što je idealno za hosting kao **jedan servis** (npr. Render).
 
-> **Produkcija (Render):** backend poslužuje i frontend (statički build), tako da imate *jedan* web servis.
+## Funkcionalnosti
+
+### Javni dio (bez prijave)
+- Javni dashboard s podacima uređaja
+- Odabir uređaja
+- Filteri perioda: **24h / 7 dana / 30 dana**
+- “Bucket” prikaz: **sirovo / satni prosjek / dnevni prosjek**
+- Kartice: zadnja vrijednost + prosjeci u periodu
+- Više grafova (temperatura, vlaga) + tablica zadnjih mjerenja
+
+### Admin dio (prijava samo lozinkom, bez korisničkih imena)
+- Prijava jednom lozinkom (bcrypt hash)
+- Promjena lozinke u aplikaciji (sesije se poništavaju)
+- Upravljanje uređajima:
+  - Dodavanje uređaja
+  - Generiranje i prikaz **tokena uređaja** (prikazuje se samo jednom)
+  - Rotacija tokena
+  - Brisanje uređaja
+
+### Raspberry Pi klijent
+- Python skripta koja očitava DHT senzor i šalje podatke na API (`X-Device-Token`)
+- Jednostavno podešavanje kroz varijable okruženja
 
 ---
 
-## 0) Preduvjeti
-- Node.js **20+**
-- Docker (preporučeno) ili lokalni MongoDB 6+
-- Python 3 na Raspberry Pi-u (za klijentsku skriptu)
+## Struktura repozitorija
+
+```
+/
+  backend/
+    src/
+    public/          # ovdje se kopira Vue build (frontend/dist) za produkciju
+  frontend/
+  pi-client/
+  docker-compose.yml
+```
 
 ---
 
-## 1) Lokalno pokretanje baze (Docker)
-U root direktoriju:
+## Preduvjeti
+- Node.js 20+
+- MongoDB 6+ (lokalno ili Atlas)
+- Docker (opcionalno, preporučeno za lokalni Mongo)
+- Raspberry Pi s Python 3 (za slanje mjerenja)
+
+---
+
+## Lokalno pokretanje (development)
+
+### 1) MongoDB (Docker)
+U rootu projekta:
 ```bash
 docker compose up -d mongo
 ```
 
-Mongo je dostupan na:
-`mongodb://localhost:27017/iot_dashboard`
-
----
-
-## 2) Backend (lokalno)
+### 2) Backend
 ```bash
 cd backend
 cp .env.example .env
 npm install
 npm run dev
 ```
+Backend: `http://localhost:4000`
 
-Backend radi na: `http://localhost:4000`
-
----
-
-## 3) Frontend (lokalno)
-Frontend u razvoju koristi **Vite proxy** prema backendu, pa nema CORS problema.
-
+### 3) Frontend
 ```bash
 cd ../frontend
+cp .env.example .env
 npm install
 npm run dev
 ```
+Frontend: `http://localhost:5173`
 
-Frontend radi na: `http://localhost:5173`
-
-> API pozivi idu na `/api/...` (u dev modu ih Vite prosljeđuje na `http://localhost:4000`).
-
----
-
-## 4) Kreiranje uređaja i tokena
-1. Otvorite `http://localhost:5173/login`
-2. Prijavite se admin lozinkom
-3. **Administracija → Uređaji → Dodaj uređaj**
-4. Kopirajte token (prikazuje se samo jednom)
+> U dev modu Vite proxy preusmjerava `/api` na backend, pa nema CORS problema.
 
 ---
 
-## 5) Raspberry Pi klijent (slanje mjerenja)
-Na Raspberry Pi-u:
+## Produkcija (backend poslužuje frontend)
 
-```bash
-cd pi-client
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-```
-
-Pokretanje (zamijenite IP/URL poslužitelja i token):
-```bash
-export API_URL="http://<VAŠ_SERVER>:4000/api/ingest"
-export DEVICE_TOKEN="<TOKEN>"
-export SENSOR="DHT22"      # ili DHT11
-export GPIO_PIN="4"        # BCM pin
-export INTERVAL_SEC="60"
-python send_dht.py
-```
-
----
-
-## 6) Build i posluživanje frontenda iz backenda
-Backend automatski poslužuje frontend ako postoji `backend/public/index.html`.
-
-Za ručni build lokalno:
+### 1) Build frontend i kopiraj u backend
 ```bash
 cd frontend
 npm run build
@@ -97,27 +91,18 @@ rm -rf backend/public
 cp -r frontend/dist backend/public
 ```
 
-Zatim pokrenite backend (bez Vite-a):
+### 2) Pokreni backend
 ```bash
 cd backend
 npm start
 ```
-
-Otvorite: `http://localhost:4000`
+Aplikacija: `http://localhost:4000`
 
 ---
 
-# Deploy na Render (jedan servis)
+## Render deploy (jedan servis)
 
-## A) MongoDB (preporuka: MongoDB Atlas)
-1. Kreirajte besplatni cluster u MongoDB Atlasu
-2. Uzmite connection string (URI)
-3. Dodajte ga u Render kao env var `MONGODB_URI`
-
-## B) Render postavke
-U Renderu napravite **Web Service** (Node):
-
-**Build Command:**
+### Build Command (primjer)
 ```bash
 cd frontend && npm ci && npm run build
 cd ..
@@ -125,33 +110,177 @@ rm -rf backend/public && cp -r frontend/dist backend/public
 cd backend && npm ci
 ```
 
-**Start Command:**
+### Start Command
 ```bash
 node backend/src/server.js
 ```
 
-**Env varijable (Render → Environment):**
-- `MONGODB_URI` = (Atlas URI)
-- `JWT_SECRET` = dugački nasumični string
-- `INITIAL_ADMIN_PASSWORD` = početna admin lozinka (koristi se samo na prvom pokretanju)
+### Environment varijable (Render → Environment)
+- `MONGODB_URI` – npr. MongoDB Atlas connection string
+- `JWT_SECRET` – dugačak slučajan string
+- `INITIAL_ADMIN_PASSWORD` – početna admin lozinka (kasnije se mijenja u aplikaciji)
 
-> Nakon prve inicijalizacije lozinku mijenjate u aplikaciji kroz **Administracija → Postavke**.
+---
+
+## Konfiguracija backend `.env` (lokalno)
+
+Primjer (`backend/.env`):
+```env
+PORT=4000
+MONGODB_URI=mongodb://localhost:27017/iot_dashboard
+JWT_SECRET=promijeni-ovo-u-dugi-random-string
+INITIAL_ADMIN_PASSWORD=postavi-prvu-lozinku
+```
 
 ---
 
 ## API rute (sažetak)
-- Public:
-  - `GET /api/public/devices`
-  - `GET /api/public/latest?deviceId=...`
-  - `GET /api/public/readings?deviceId=...&from=...&to=...&bucket=raw|hour|day`
-  - `GET /api/public/summary?deviceId=...&from=...&to=...`
 
-- Admin:
-  - `POST /api/auth/login`
-  - `PUT /api/auth/password`
-  - `POST /api/admin/devices`
-  - `POST /api/admin/devices/:id/rotate-token`
-  - `DELETE /api/admin/devices/:id`
+### Javno
+- `GET /api/public/devices`
+- `GET /api/public/latest?deviceId=...`
+- `GET /api/public/readings?deviceId=...&from=...&to=...&bucket=raw|hour|day`
+- `GET /api/public/summary?deviceId=...&from=...&to=...`
 
-- Ingest (Raspberry Pi):
-  - `POST /api/ingest` + header `X-Device-Token: <token>`
+### Admin
+- `POST /api/auth/login`
+- `PUT /api/auth/password`
+- `POST /api/admin/devices`
+- `POST /api/admin/devices/:id/rotate-token`
+- `DELETE /api/admin/devices/:id`
+
+### Ingest (Raspberry Pi)
+- `POST /api/ingest`  
+  Header: `X-Device-Token: <token>`
+
+---
+
+## Raspberry Pi: slanje podataka
+
+### 1) Instalacija klijenta
+```bash
+cd pi-client
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+deactivate
+```
+
+### 2) Pokretanje (ručno)
+```bash
+export API_URL="https://TVOJA-APP.onrender.com/api/ingest"
+export DEVICE_TOKEN="OVDJE_TVOJ_TOKEN"
+export SENSOR="DHT22"        # ili DHT11
+export GPIO_PIN="4"          # BCM pin
+export INTERVAL_SEC="60"
+source .venv/bin/activate
+python send_dht.py
+```
+
+---
+
+## Raspberry Pi: systemd servis (automatsko pokretanje)
+
+Cilj: skripta se automatski pokrene nakon boota i restart-a ako padne.
+
+### 1) Napravi env datoteku za servis
+```bash
+sudo nano /etc/default/iot-senzor
+```
+
+Primjer:
+```bash
+API_URL="https://TVOJA-APP.onrender.com/api/ingest"
+DEVICE_TOKEN="OVDJE_TVOJ_TOKEN"
+SENSOR="DHT22"
+GPIO_PIN="4"
+INTERVAL_SEC="60"
+```
+
+Zaključaj prava:
+```bash
+sudo chmod 600 /etc/default/iot-senzor
+sudo chown root:root /etc/default/iot-senzor
+```
+
+### 2) Kreiraj systemd unit
+```bash
+sudo nano /etc/systemd/system/iot-senzor.service
+```
+
+Sadržaj:
+```ini
+[Unit]
+Description=IoT senzor (DHT) -> API uploader
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/pi-client
+EnvironmentFile=/etc/default/iot-senzor
+
+ExecStart=/home/pi/pi-client/.venv/bin/python /home/pi/pi-client/send_dht.py
+
+Restart=always
+RestartSec=5
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### 3) Uključi i pokreni servis
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable iot-senzor
+sudo systemctl start iot-senzor
+```
+
+Provjera statusa:
+```bash
+systemctl status iot-senzor --no-pager
+```
+
+Praćenje logova:
+```bash
+journalctl -u iot-senzor -f
+```
+
+### 4) Upravljanje servisom
+Restart:
+```bash
+sudo systemctl restart iot-senzor
+```
+Stop:
+```bash
+sudo systemctl stop iot-senzor
+```
+Disable (ne pali se na boot):
+```bash
+sudo systemctl disable iot-senzor
+```
+
+---
+
+## Sigurnosne napomene
+- Token uređaja se prikazuje samo jednom. Ako ga izgubiš, napravi **rotaciju tokena** u admin sučelju.
+- Ne stavljaj `.env` i tokene u Git (koristi `.gitignore`).
+- Za produkciju koristi HTTPS (Render to već rješava).
+
+---
+
+## .gitignore
+Preporučeni `.gitignore` je uključen u razgovoru (ili ga dodaj u root projekta). Najvažnije: ignoriraj `.env`, `node_modules`, i `backend/public` ako Render radi build.
+
+---
+
+## Ideje za nadogradnju
+- Izvoz CSV/PDF izvještaja
+- Custom date-range (od–do)
+- Alarmni pragovi i notifikacije (email/Telegram)
+- Live osvježavanje (SSE/WebSocket)
+- Retention/archiving (raw 90 dana, prosjeci dulje)
