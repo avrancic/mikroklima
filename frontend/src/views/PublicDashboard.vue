@@ -44,7 +44,7 @@
           <div class="card-body">
             <div class="text-muted small">Zadnje mjerenje temperature</div>
             <div class="display-6">{{ latest?.temperature?.toFixed(1) ?? '—' }}°C</div>
-            <div class="small text-muted">at {{ latest ? fmtDateVrijeme(latest.at) : '—' }}</div>
+            <div class="small text-muted">at {{ latest ? fmtDateTime(latest.at) : '—' }}</div>
           </div>
         </div>
       </div>
@@ -53,7 +53,7 @@
           <div class="card-body">
             <div class="text-muted small">Zadnje mjerenje humidity</div>
             <div class="display-6">{{ latest?.humidity?.toFixed(1) ?? '—' }}%</div>
-            <div class="small text-muted">at {{ latest ? fmtDateVrijeme(latest.at) : '—' }}</div>
+            <div class="small text-muted">at {{ latest ? fmtDateTime(latest.at) : '—' }}</div>
           </div>
         </div>
       </div>
@@ -124,7 +124,7 @@
             </thead>
             <tbody>
               <tr v-for="r in readings.slice(-15).reverse()" :key="r.at">
-                <td>{{ fmtDateVrijeme(r.at) }}</td>
+                <td>{{ fmtDateTime(r.at) }}</td>
                 <td class="text-end">{{ r.temperature.toFixed(2) }}</td>
                 <td class="text-end">{{ r.humidity.toFixed(2) }}</td>
                 <td v-if="bucket !== 'raw'" class="text-end">{{ r.count }}</td>

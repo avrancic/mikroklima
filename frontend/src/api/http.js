@@ -1,26 +1,27 @@
-import axios from 'axios'
-import { getToken, clearToken } from '../state/auth'
-
-const baseURL = import.meta.env.VITE_API_BASE_URL || ''
+import axios from "axios";
+import { getToken, clearToken } from "../state/auth";
 
 export const api = axios.create({
-  baseURL
-})
+  baseURL: import.meta.env.VITE_API_BASE || "", // u devu Vite proxy rješava /api
+  timeout: 20000,
+});
 
-// attach token for admin routes
 api.interceptors.request.use((config) => {
-  const token = getToken()
-  if (token) config.headers.Authorization = `Bearer ${token}`
-  return config
-})
+  const token = getToken();
+  if (token) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 
+// Ako backend vrati 401 -> odjavi i očisti token
 api.interceptors.response.use(
-  (r) => r,
+  (res) => res,
   (err) => {
     if (err?.response?.status === 401) {
-      // If token expired, clear it so router guard redirects to login
-      clearToken()
+      clearToken();
     }
-    return Promise.reject(err)
+    return Promise.reject(err);
   }
-)
+);

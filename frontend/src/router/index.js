@@ -19,6 +19,11 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
+  // Ako si već prijavljen, login stranica nema smisla
+  if (to.name === 'login' && isLoggedIn()) {
+    return { name: 'admin-devices' }
+  }
+
   if (to.meta.requiresAuth && !isLoggedIn()) {
     return { name: 'login', query: { next: to.fullPath } }
   }

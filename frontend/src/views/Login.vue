@@ -10,16 +10,21 @@
           <form @submit.prevent="submit">
             <div class="mb-3">
               <label class="form-label">Lozinka</label>
-              <input v-model="password" type="password" class="form-control" autocomplete="current-password" />
+              <input
+                v-model="password"
+                type="password"
+                class="form-control"
+                autocomplete="current-password"
+              />
             </div>
 
             <button class="btn btn-primary w-100" :disabled="loading">
-              {{ loading ? 'Signing in...' : 'Prijavi se' }}
+              {{ loading ? "Prijava u tijeku..." : "Prijavi se" }}
             </button>
           </form>
 
           <div class="small text-muted mt-3">
-            No usernames: a single admin password protects the management pages.
+            Administracija je zaštićena jednom lozinkom (bez korisničkih imena).
           </div>
         </div>
       </div>
@@ -28,29 +33,32 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { api } from '../api/http'
-import { setToken } from '../state/auth'
+import { ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { api } from "../api/http";
+import { setToken } from "../state/auth";
 
-const router = useRouter()
-const route = useRoute()
+const router = useRouter();
+const route = useRoute();
 
-const password = ref('')
-const loading = ref(false)
-const error = ref('')
+const password = ref("");
+const loading = ref(false);
+const error = ref("");
 
 async function submit() {
-  error.value = ''
-  loading.value = true
+  error.value = "";
+  loading.value = true;
+
   try {
-    const { data } = await api.post('/api/auth/login', { password: password.value })
-    setToken(data.token)
-    router.push(route.query.next || '/admin/devices')
+    const { data } = await api.post("/api/auth/login", { password: password.value });
+    // očekuje se data.token
+    setToken(data.token);
+
+    router.push(route.query.next || "/admin/devices");
   } catch (e) {
-    error.value = e?.response?.data?.error || 'Login failed'
+    error.value = e?.response?.data?.error || "Neuspješna prijava";
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 </script>
